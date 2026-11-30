@@ -3,6 +3,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 using DG.Tweening;
+using Emp37.Utility;
 
 namespace USP.Utility
 {
@@ -12,32 +13,42 @@ namespace USP.Utility
 		private new Transform transform;
 		private new Collider2D collider;
 
-		private Tween punchTween;
-		private Tweener returnTween;
-		private Coroutine releaseCoroutine;
+
+		[StylizedTitle("Drag", Shade.Heliotrope)]
+		public Collider2D Confiner;
+		public Vector2 Offset;
+		[Min(0F)] public float SmoothTime = 0.1F, MaximumSpeed = 1000F;
+		public bool FreezeX, FreezeY;
 
 		private Vector2 origin, dragVelocity;
 
-		[Header("- D R A G")]
-		public Collider2D Confiner;
-		public Vector2 Offset;
-		[Min(0F)] public float SmoothTime = 0.1F;
-		[Min(0F)] public float MaximumSpeed = 1000F;
-		public bool FreezeX;
-		public bool FreezeY;
 
-		[Header("- T W E E N   S E T T I N G S")]
+		[StylizedTitle("Tween Settings", Shade.Heliotrope)]
 		public bool autoReturnOnRelease;
 		public Ease returnEase = Ease.OutQuad;
 		public float returnDuration = 0.5F;
+
+		[Separator(Shade.Heliotrope, 0.5F)]
 		public bool punchOnPick;
 		[Range(-1F, 1F)] public float punchOffset;
 		public float punchDuration = 0.5F, punchElasticity = 1F;
 
-		[Header("- E V E N T S")]
+		[Separator(Shade.Heliotrope, 0.5F)]
+		public bool resizeOnPick;
+		public Vector2 resizeOffset;
+		public float resizeDuration = 0.5F;
+		public Ease resizeEase = Ease.InOutSine;
+
+		private Tween punchTween, resizeTween;
+		private Tweener returnTween;
+		private Coroutine releaseCoroutine;
+
+
+		[StylizedTitle("Events", Shade.Heliotrope)]
 		public UnityEvent OnPick;
 		public UnityEvent OnRelease;
 		public UnityEvent OnReturn;
+
 
 		public Vector3 Origin
 		{
@@ -70,8 +81,8 @@ namespace USP.Utility
 			returnTween.Kill(false);
 
 			if (punchTween.IsActive() && punchTween.IsPlaying()) punchTween.Rewind();
-			punchTween.Kill();
-			punchTween = null;
+			punchTween?.Kill(); punchTween = null;
+			resizeTween?.Kill(); resizeTween = null;
 		}
 
 		internal void Pick()
@@ -82,23 +93,34 @@ namespace USP.Utility
 			IsDragging = true;
 			OnPick.Invoke();
 
-			if (!punchOnPick) return;
-			punchTween ??= transform.DOPunchScale(Vector3.one * punchOffset, punchDuration, 1, punchElasticity).SetAutoKill(false);
-			punchTween.Restart();
+			if (punchOnPick)
+			{
+				resizeTween?.Rewind();
+				punchTween?.Rewind();
+				punchTween?.Kill();
+				punchTween = transform.DOPunchScale(Vector3.one * punchOffset, punchDuration, 1, punchElasticity);
+
+				if (resizeOnPick)
+				{
+					punchTween.OnComplete(PlayResize);
+					return;
+				}
+			}
+			if (resizeOnPick) PlayResize();
 		}
 		internal void DragTo(Vector2 position)
 		{
 			Vector2 target = position + Offset;
-			Vector3 p = transform.position;
+			Vector3 pos = transform.position;
 
 			if (Confiner != null) target = ClampTarget(target);
 
-			if (!FreezeX && p.x != target.x)
-				p.x = Mathf.SmoothDamp(p.x, target.x, ref dragVelocity.x, SmoothTime, MaximumSpeed);
-			if (!FreezeY && p.y != target.y)
-				p.y = Mathf.SmoothDamp(p.y, target.y, ref dragVelocity.y, SmoothTime, MaximumSpeed);
+			if (!FreezeX && pos.x != target.x)
+				pos.x = Mathf.SmoothDamp(pos.x, target.x, ref dragVelocity.x, SmoothTime, MaximumSpeed);
+			if (!FreezeY && pos.y != target.y)
+				pos.y = Mathf.SmoothDamp(pos.y, target.y, ref dragVelocity.y, SmoothTime, MaximumSpeed);
 
-			transform.position = p;
+			transform.position = pos;
 		}
 		internal void Release()
 		{
@@ -111,6 +133,8 @@ namespace USP.Utility
 				releaseCoroutine = StartCoroutine(ReturnOnNextPhysicsUpdate());
 			}
 			OnRelease.Invoke();
+
+			if (resizeTween.IsActive()) resizeTween.PlayBackwards();
 		}
 
 		public void Return()
@@ -122,6 +146,13 @@ namespace USP.Utility
 		}
 		public void PauseAutoReturn() => returnTween?.Pause();
 
+		private void PlayResize()
+		{
+			if (!IsDragging) return; // released while the punch was still playing
+
+			resizeTween ??= transform.DOScale(resizeOffset, resizeDuration).SetEase(resizeEase).SetRelative().SetAutoKill(false);
+			resizeTween.PlayForward();
+		}
 		private void StopReleaseCoroutine()
 		{
 			if (releaseCoroutine == null) return;

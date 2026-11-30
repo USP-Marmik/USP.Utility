@@ -20,7 +20,7 @@ namespace USP.Utility
 		public int MaxResults = 3;
 
 
-		private Vector2 PointerWorldPosition
+		private Vector2 WorldPosition
 		{
 			get
 			{
@@ -61,12 +61,12 @@ namespace USP.Utility
 				currentObject = null;
 				return;
 			}
-			currentObject.DragTo(PointerWorldPosition);
+			currentObject.DragTo(WorldPosition);
 		}
 
 		private void OnStarted(InputAction.CallbackContext _)
 		{
-			int count = Physics2D.OverlapPoint(PointerWorldPosition, Filter, results);
+			int count = Physics2D.OverlapPoint(WorldPosition, Filter, results);
 			for (int i = 0; i < count; i++)
 			{
 				if (results[i].TryGetComponent(out DraggableObject draggable) && draggable.isActiveAndEnabled)
