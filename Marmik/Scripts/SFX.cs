@@ -1,3 +1,4 @@
+using Emp37.Utility;
 using System;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -23,6 +24,14 @@ namespace USP.Utility
 		{
 			source = GetComponent<AudioSource>();
 			source.playOnAwake = false;
+		}
+		private void OnEnable()
+		{
+			this.Register();
+		}
+		private void OnDisable()
+		{
+			this.Unregister();
 		}
 
 		public void PlayExclusive(int index)

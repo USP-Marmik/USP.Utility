@@ -97,17 +97,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 12c6dbc6b20b5ce4ba1824d0f0d67a30, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp-firstpass::TubeSlide
+  OnTransition:
+    m_PersistentCalls:
+      m_Calls: []
   layoutGroup: {fileID: 3822885429566393029}
   tubeTemplate: {fileID: 8027596302908091277}
-  tubeCount: 5
+  tubeCount: 4
+  delay: 2
   expandDuration: 0.1
   collapseDuration: 0.1
-  intervalDuration: 0.4
+  intervalDuration: 0.5
   expandEase: 3
   collapseEase: 2
   useGradient: 0
-  primary: {r: 0.475, g: 0.85423386, b: 0.95, a: 1}
-  secondary: {r: 0.7, g: 0.9736264, b: 1, a: 1}
+  primary: {r: 0.75, g: 0.75, b: 0.75, a: 1}
+  secondary: {r: 1, g: 1, b: 1, a: 1}
   gradient:
     serializedVersion: 2
     key0: {r: 1, g: 0.7971698, b: 0.7971698, a: 1}
@@ -138,9 +142,6 @@ MonoBehaviour:
     m_ColorSpace: 0
     m_NumColorKeys: 2
     m_NumAlphaKeys: 2
-  OnTransition:
-    m_PersistentCalls:
-      m_Calls: []
 --- !u!1 &3725188294464622847
 GameObject:
   m_ObjectHideFlags: 0

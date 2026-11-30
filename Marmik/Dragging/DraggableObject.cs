@@ -69,7 +69,7 @@ namespace USP.Utility
 			StopReleaseCoroutine();
 			returnTween.Kill(false);
 
-			if (punchTween.IsPlaying()) punchTween.Rewind();
+			if (punchTween.IsActive() && punchTween.IsPlaying()) punchTween.Rewind();
 			punchTween.Kill();
 			punchTween = null;
 		}
