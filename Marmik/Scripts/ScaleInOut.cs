@@ -17,7 +17,7 @@ namespace USP.Utility
 
 		[Separator(Shade.Orange, 0.25F)]
 		[SerializeField] private bool ignoreTimeScale;
-		[SerializeField] private bool playOnEnable = true, playOnDisable = true;
+		[SerializeField] private bool playOnEnable, playOnDisable, deactivateOnDisable;
 
 		private Vector3 originalScale;
 		private Tween scaleTween;
@@ -36,10 +36,22 @@ namespace USP.Utility
 		private void OnDisable()
 		{
 			if (playOnDisable) Hide();
+
+			scaleTween = null;
 		}
 
-		public void Show() => ScaleTo(originalScale, durationIn, easeIn);
-		public void Hide() => ScaleTo(Vector3.zero, durationOut, easeOut);
+		public void Show()
+		{
+			ScaleTo(originalScale, durationIn, easeIn);
+		}
+		public void Hide()
+		{
+			ScaleTo(Vector3.zero, durationOut, easeOut);
+			scaleTween.onKill += () =>
+			{
+				if (deactivateOnDisable) gameObject.SetActive(false);
+			};
+		}
 		private void ScaleTo(Vector3 scale, float duration, Ease ease)
 		{
 			scaleTween?.Kill();
@@ -47,8 +59,7 @@ namespace USP.Utility
 			scaleTween = transform.DOScale(scale, duration)
 				.SetEase(ease)
 				.SetUpdate(ignoreTimeScale)
-				.SetLink(gameObject, LinkBehaviour.KillOnDestroy)
-				.OnKill(() => scaleTween = null);
+				.SetLink(gameObject, LinkBehaviour.KillOnDestroy);
 		}
 	}
 }
