@@ -15,7 +15,7 @@ namespace USP.Utility
 			[Range(0F, 1F)] public float volume = 1F;
 		}
 
-		[Header("- R E F E R E N C E S")]
+		[StylizedTitle("References")]
 		[SerializeField] private AudioSource source;
 		[SerializeField] private Sound[] sounds;
 
@@ -25,14 +25,8 @@ namespace USP.Utility
 			source = GetComponent<AudioSource>();
 			source.playOnAwake = false;
 		}
-		private void OnEnable()
-		{
-			this.Register();
-		}
-		private void OnDisable()
-		{
-			this.Unregister();
-		}
+		private void OnEnable() => this.Register();
+		private void OnDisable() => this.Unregister();
 
 		public void PlayExclusive(int index)
 		{
@@ -46,7 +40,7 @@ namespace USP.Utility
 		}
 		public void Play(string name)
 		{
-			foreach (var sound in sounds)
+			foreach (Sound sound in sounds)
 			{
 				if (!sound.clip.name.Contains(name, StringComparison.OrdinalIgnoreCase)) continue;
 				source.PlayOneShot(sound.clip, sound.volume);

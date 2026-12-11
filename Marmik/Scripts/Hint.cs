@@ -1,6 +1,6 @@
-using UnityEngine;
-using Emp37.Utility;
 using DG.Tweening;
+using Emp37.Utility;
+using UnityEngine;
 
 namespace USP.Utility
 {
@@ -8,8 +8,10 @@ namespace USP.Utility
 	{
 		private enum TransitionType { Scale, Fade }
 
+
 		[StylizedTitle("Animation Settings", Shade.Yellow)]
 		[SerializeField] private TransitionType transitionType;
+
 		[Space(2F)]
 		public float visibilityDuration = 0.25F;
 		public Ease visibilityEase = Ease.Linear;
@@ -20,41 +22,29 @@ namespace USP.Utility
 		[field: SerializeField] public bool IsVisible { get; private set; }
 
 
-		private void Awake()
-		{
-			originalScale = transform.localScale;
-		}
+		private void Awake() => originalScale = transform.localScale;
 		private void OnEnable()
 		{
-			switch (transitionType)
-			{
-				case TransitionType.Scale:
-					visibilityTween = transform.DOScale(originalScale, visibilityDuration).From(Vector2.zero);
-					break;
+			visibilityTween = CreateVisibilityTween();
 
-				case TransitionType.Fade:
-					if (TryGetComponent(out SpriteRenderer renderer))
-					{
-						visibilityTween = renderer.DOFade(1F, visibilityDuration).From(0F);
-					}
-					else
-					{
-						Debug.LogWarning($"No {typeof(SpriteRenderer).Name} component found on {name}. Disabling the hint.");
-						enabled = false;
-						return;
-					}
-					break;
-			}
-			visibilityTween.SetEase(visibilityEase).SetAutoKill(false).SetUpdate(true).Pause().OnKill(() =>
+			if (visibilityTween == null)
 			{
-				visibilityTween = null;
-				IsVisible = false;
-			});
+				Debug.LogWarning($"No {nameof(SpriteRenderer)} component found on {name}. Disabling the hint.");
+				enabled = false;
+				return;
+			}
+			visibilityTween
+				.SetEase(visibilityEase)
+				.SetAutoKill(false)
+				.SetUpdate(true)
+				.Pause()
+				.OnKill(() =>
+				{
+					visibilityTween = null;
+					IsVisible = false;
+				});
 		}
-		private void OnDisable()
-		{
-			visibilityTween?.Kill();
-		}
+		private void OnDisable() => visibilityTween?.Kill();
 
 		public void Show()
 		{
@@ -79,6 +69,19 @@ namespace USP.Utility
 		{
 			visibilityTween.Rewind();
 			IsVisible = false;
+		}
+
+		private Tween CreateVisibilityTween()
+		{
+			switch (transitionType)
+			{
+				case TransitionType.Scale:
+					return transform.DOScale(originalScale, visibilityDuration).From(Vector2.zero);
+				case TransitionType.Fade:
+					return TryGetComponent(out SpriteRenderer renderer) ? renderer.DOFade(1F, visibilityDuration).From(0F) : null;
+				default:
+					return null;
+			}
 		}
 	}
 }

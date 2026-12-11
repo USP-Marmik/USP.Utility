@@ -17,7 +17,7 @@ namespace USP.Utility
 
 		[Separator(Shade.Icterine)]
 		[StylizedTitle("Animation Settings", Shade.Icterine)]
-		[SerializeField, Range(1, 10)] private byte tubeCount = 5;
+		[SerializeField, Range(1, 25)] private byte tubeCount = 5;
 		[SerializeField] private float delay, expandDuration = 1F, collapseDuration = 1F, intervalDuration = 1F;
 		[SerializeField] private Ease expandEase, collapseEase;
 		[Space(4F)]
