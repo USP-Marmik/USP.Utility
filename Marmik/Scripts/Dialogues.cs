@@ -7,11 +7,12 @@ namespace USP.Utility
 	[RequireComponent(typeof(AudioSource))]
 	public class Dialogues : MonoBehaviour
 	{
+		public const int None = -1;
+
 		public sealed class Playback : CustomYieldInstruction
 		{
 			public AudioClip Clip;
 			public bool IsComplete;
-
 			public override bool keepWaiting => !IsComplete;
 		}
 
@@ -31,6 +32,7 @@ namespace USP.Utility
 			audioSource.playOnAwake = false;
 		}
 
+		#region Play
 		public void Play(AudioClip clip)
 		{
 			CancelQueue();
@@ -42,51 +44,33 @@ namespace USP.Utility
 		}
 		public void Play(int index)
 		{
-			if (IsValidIndex(index)) Play(ActiveClips[index]);
+			if (TryGetClip(index, out AudioClip clip)) Play(clip);
 		}
-		public void Play(params int[] indices)
-		{
-			int index = indices[Random.Range(0, indices.Length)];
-			Play(index);
-		}
+		public void Play(params int[] indices) => Play(PickRandom(indices));
+		#endregion
 
-		private IEnumerator RunQueueRoutine()
-		{
-			while (audioSource.isPlaying) yield return null;
-			while (playbackQueue.Count > 0)
-			{
-				Playback playback = playbackQueue.Dequeue();
-				audioSource.PlayOneShot(playback.Clip);
-				while (audioSource.isPlaying) yield return null;
-				playback.IsComplete = true;
-			}
-			runner = null;
-		}
-
+		#region Queue
 		public Playback Enqueue(AudioClip clip)
 		{
-			Playback playback = new();
+			Playback playback = new() { Clip = clip };
 			if (clip == null)
 			{
 				playback.IsComplete = true;
 				return playback;
 			}
-			playback.Clip = clip;
-			playbackQueue.Enqueue(playback);
 
+			playbackQueue.Enqueue(playback);
 			runner ??= StartCoroutine(RunQueueRoutine());
 			return playback;
 		}
-		public Playback Enqueue(int index) => IsValidIndex(index) ? Enqueue(ActiveClips[index]) : Enqueue(null as AudioClip);
-		public Playback Enqueue(params int[] indices)
-		{
-			int index = indices[Random.Range(0, indices.Length)];
-			return Enqueue(index);
-		}
+		public Playback Enqueue(int index) => Enqueue(TryGetClip(index, out AudioClip clip) ? clip : null);
+		public Playback Enqueue(params int[] indices) => Enqueue(PickRandom(indices));
+		#endregion
 
 		public void Stop()
 		{
-			audioSource?.Stop();
+			if (audioSource != null) audioSource.Stop();
+
 			if (runner != null)
 			{
 				StopCoroutine(runner);
@@ -94,21 +78,38 @@ namespace USP.Utility
 			}
 			CancelQueue();
 		}
-		private bool IsValidIndex(int index)
+
+		private static int PickRandom(int[] indices) => indices == null || indices.Length == 0 ? None : indices[Random.Range(0, indices.Length)];
+		private bool TryGetClip(int index, out AudioClip clip)
 		{
-			if (index < 0 || index >= (ActiveClips.Length))
+			clip = null;
+			if (index <= None) return false;
+
+			AudioClip[] clips = ActiveClips;
+			if (index < 0 || index >= clips.Length)
 			{
-				Debug.LogWarning($"[{typeof(Dialogues).Name}] Invalid audio clip index: {index}");
+				Debug.LogWarning($"[{nameof(Dialogues)}] Invalid audio clip index: {index}");
 				return false;
 			}
+			clip = clips[index];
 			return true;
+		}
+		private IEnumerator RunQueueRoutine()
+		{
+			while (audioSource.isPlaying) yield return null;
+			while (playbackQueue.Count > 0)
+			{
+				Playback playback = playbackQueue.Dequeue();
+				audioSource.PlayOneShot(playback.Clip);
+
+				while (audioSource.isPlaying) yield return null;
+				playback.IsComplete = true;
+			}
+			runner = null;
 		}
 		private void CancelQueue()
 		{
-			foreach (Playback playback in playbackQueue)
-			{
-				playback.IsComplete = true;
-			}
+			foreach (Playback playback in playbackQueue) playback.IsComplete = true;
 			playbackQueue.Clear();
 		}
 	}
